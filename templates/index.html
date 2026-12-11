@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My AI Assistant</title>
+
+    <!-- Highlight.js Theme -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/styles/github-dark.min.css">
+
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="dashboard">
+
+    <!-- Left Sidebar -->
+    <aside class="history-sidebar">
+        <button id="close-sidebar" type="button">X Close</button>
+        <h3>💬 Chat History</h3>
+        <button id="new-chat-btn">+ New Chat</button>
+        <input type="text" id="search-chat" placeholder="🔍 Search conversations...">
+        <div id="history-list"></div>
+        <button id="clear-history-btn">Clear All History</button>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="main-chat">
+
+        <div class="chat-header">
+            <button id="menu-toggle" type="button">☰</button>
+            <h2>🤖 My AI Assistant</h2>
+            <p>Welcome, {{ session.get('user_name') }}!</p>
+
+            <div class="header-actions">
+                <button id="theme-toggle" title="Toggle Dark Mode">🌙</button>
+                <a href="{{ url_for('study') }}" class="study-btn">📚 Study Mode</a>
+                <button id="download-pdf-btn">📄 Download PDF</button>
+                <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+            </div>
+        </div>
+
+        <div id="chat-box" class="chat-box">
+            <div class="bot-message">
+                Hello! How can I help you today?
+            </div>
+        </div>
+
+        <div id="typing-indicator" class="typing-indicator" style="display:none;">
+            🤖 AI Assistant is processing...
+        </div>
+
+        <div class="chat-input">
+            <input type="text" id="user-input"
+                   placeholder="Type your message...">
+            <button id="send-btn">Send</button>
+            <button id="voice-btn" type="button">🎤</button>
+            <select id="voice-language">
+                <option value="en-In">English</option>
+                <option value="te-In">Telugu</option>
+            </select>
+            <select id="response-language">
+                <option value="English">AI Reply: English</option>
+                <option value="Telugu">AI Reply: Telugu</option>
+            </select>
+        </div>
+
+    </main>
+</div>
+
+<!-- Markdown -->
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+
+<!-- HTML Sanitization -->
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+
+<!-- Highlight.js -->
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js"></script>
+<script src="https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+
+<!-- Main JavaScript -->
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
