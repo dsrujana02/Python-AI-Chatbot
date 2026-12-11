@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AI Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <h2>Welcome Back!</h2>
+            <p>Login to your AI Assistant</p>
+        </div>
+
+        <div class="chat-box">
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}
+            {% for message in messages %}
+            <p style="color: red; text-align: center; font-weight: bold;">
+                {{ message }}
+            </p>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form action="/login" method="POST">
+
+                <label>Email Address</label>
+                <input type="email" name="email"
+                       placeholder="Enter your email" required>
+
+                <br><br>
+
+                <label>Password</label>
+                <div class="password-container">
+                    <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    required
+                    >
+                    <span class="toggle-password" onclick="togglePassword()">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                        width="22" height="22" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </span>
+            </div>
+            <script>
+            function togglePassword() {
+                const password = document.getElementById("password");
+                password.type = password.type === "password" ? "text" : "password";
+                }
+                </script>
+                <br><br>
+                <button type="submit">Login</button>
+            </form>
+            <p>Don't have an account?
+                <a href="/register">Sign Up</a>
+            </p>
+        </div>
+    </div> 
+</body>
+</html>
