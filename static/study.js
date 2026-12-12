@@ -452,10 +452,13 @@ downloadBtn.addEventListener("click", () => {
         }
 
         const trimmedLine = line.trim();
-        const isHeading = trimmedLine.length <= 65 && 
+        const isHeading =
+            trimmedLine.length <= 65 &&
             (
-                /^\d+[\.)\s/.test(trimmedLine) ||
-                /^(Example|Introduction|Conclusion|Overview|Summary|Features|Advantages|Disadvantages|Key Points|Important)/ i.test(trimmedLine) || trimmedLine.endsWith(":"));
+                /^\d+[\.)]\s/.test(trimmedLine) ||
+                /^(Example|Introduction|Conclusion|Overview|Summary|Features|Advantages|Disadvantages|Key Points|Important)/i.test(trimmedLine) ||
+                trimmedLine.endsWith(":")
+            );
         if (isHeading) {
             doc.setFont("helvetica", "bold");
             doc.setTextColor(30, 90, 160);
