@@ -467,7 +467,7 @@ downloadBtn.addEventListener("click", () => {
 
         doc.text(line, margin, y);
 
-        y += 6;
+        y += 7.5;
 
     });
 
