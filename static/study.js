@@ -437,7 +437,7 @@ downloadBtn.addEventListener("click", () => {
     const lines = doc.splitTextToSize(
         content,
         pageWidth - margin * 2
-    );
+    ).filter(line => line.trim() !=="");
 
     let y = 43;
 
