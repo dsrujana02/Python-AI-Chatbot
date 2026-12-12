@@ -2,13 +2,20 @@ import os
 import psycopg
 
 from functools import wraps
+from psycopg.errors import UniqueViolation
+
 from flask import (
     Flask, render_template, request, jsonify,
     redirect, url_for, session, flash
 )
+
 from dotenv import load_dotenv
 from google import genai
-from werkzeug.security import generate_password_hash, check_password_hash
+
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash
+)
 
 from database import (
     get_db_connection,
@@ -35,7 +42,7 @@ if not api_key:
 client = genai.Client(api_key=api_key)
 
 
-# Create database tables in the correct order
+# Create database tables
 create_users_table()
 create_conversations_table()
 create_chat_table()
@@ -59,7 +66,7 @@ def home():
     return render_template("index.html")
 
 
-# Study content generation
+# Study Mode Generate
 @app.route("/study-generate", methods=["POST"])
 @login_required
 def study_generate():
@@ -87,6 +94,7 @@ def study_generate():
             ## 5. Examples
             ## 6. Advantages and Disadvantages
             ## 7. Summary
+
             IMPORTANT:
             - Use clear headings and subheadings.
             - Use bullet points instead of long paragraphs.
@@ -96,6 +104,7 @@ def study_generate():
 
             "quiz": f"""
             Create exactly 5 multiple-choice questions about {topic}.
+
             Previously asked questions:
             {previous_questions}
 
@@ -125,9 +134,15 @@ def study_generate():
             - Return valid JSON only.
             """,
 
-            "explain": f"Explain {topic} in very simple beginner-friendly language with practical examples.",
+            "explain": f"""
+            Explain {topic} in very simple beginner-friendly
+            language with practical examples.
+            """,
 
-            "summary": f"Create a concise study summary of {topic}, highlighting the most important concepts and key points."
+            "summary": f"""
+            Create a concise study summary of {topic},
+            highlighting the most important concepts and key points.
+            """
         }
 
         if mode not in prompts:
@@ -179,6 +194,7 @@ def register():
             return redirect(url_for("register"))
 
         hashed_password = generate_password_hash(password)
+
         conn = get_db_connection()
 
         try:
@@ -195,7 +211,7 @@ def register():
             flash("Account created successfully. Please login!")
             return redirect(url_for("login"))
 
-        except psycopg.errors.UniqueViolation:
+        except UniqueViolation:
             conn.rollback()
             flash("Email already exists. Please login.")
             return redirect(url_for("register"))
@@ -252,17 +268,18 @@ def new_chat():
     conn = get_db_connection()
 
     try:
-        cursor = conn.execute(
+        result = conn.execute(
             """
             INSERT INTO conversations (user_id, title)
             VALUES (%s, %s)
             RETURNING id
             """,
             (session["user_id"], "New Chat")
-        )
+        ).fetchone()
 
-        conversation_id = cursor.fetchone()["id"]
         conn.commit()
+
+        conversation_id = result["id"]
 
         return jsonify({
             "conversation_id": conversation_id,
@@ -295,8 +312,7 @@ def get_conversations():
             {
                 "id": chat["id"],
                 "title": chat["title"],
-                "created_at": chat["created_at"].isoformat()
-                if chat["created_at"] else None
+                "created_at": chat["created_at"]
             }
             for chat in conversations
         ])
@@ -339,8 +355,7 @@ def chat_history(conversation_id):
                 "id": chat["id"],
                 "message": chat["message"],
                 "reply": chat["reply"],
-                "created_at": chat["created_at"].isoformat()
-                if chat["created_at"] else None
+                "created_at": chat["created_at"]
             }
             for chat in chats
         ])
@@ -363,6 +378,8 @@ def rename_chat(conversation_id):
         if not new_title:
             return jsonify({"error": "Title cannot be empty"}), 400
 
+        new_title = new_title[:40]
+
         conn = get_db_connection()
 
         result = conn.execute(
@@ -371,7 +388,7 @@ def rename_chat(conversation_id):
             SET title = %s
             WHERE id = %s AND user_id = %s
             """,
-            (new_title[:40], conversation_id, session["user_id"])
+            (new_title, conversation_id, session["user_id"])
         )
 
         if result.rowcount == 0:
@@ -379,10 +396,7 @@ def rename_chat(conversation_id):
 
         conn.commit()
 
-        return jsonify({
-            "success": True,
-            "title": new_title[:40]
-        })
+        return jsonify({"success": True, "title": new_title})
 
     except Exception as e:
         print("Rename Chat Error:", str(e))
@@ -460,8 +474,8 @@ def chat():
 
     try:
         data = request.get_json() or {}
-        language = data.get("language", "English")
 
+        language = data.get("language", "English")
         message = data.get("message", "").strip()
         conversation_id = data.get("conversation_id")
 
@@ -471,9 +485,13 @@ def chat():
         if not conversation_id:
             return jsonify({"error": "Please start a new chat"}), 400
 
+        try:
+            conversation_id = int(conversation_id)
+        except (TypeError, ValueError):
+            return jsonify({"error": "Invalid conversation"}), 400
+
         conn = get_db_connection()
 
-        # Verify conversation ownership
         conversation = conn.execute(
             """
             SELECT id FROM conversations
@@ -499,28 +517,25 @@ def chat():
 
         previous_chats = list(reversed(previous_chats))
 
-        # Prepare conversation context
         conversation_context = []
 
-        for previous_chat in previous_chats:
+        for chat_item in previous_chats:
 
             conversation_context.append({
                 "role": "user",
-                "parts": [{"text": previous_chat["message"]}]
+                "parts": [{"text": chat_item["message"]}]
             })
 
             conversation_context.append({
                 "role": "model",
-                "parts": [{"text": previous_chat["reply"]}]
+                "parts": [{"text": chat_item["reply"]}]
             })
 
-        # Add current message
         conversation_context.append({
             "role": "user",
             "parts": [{"text": message}]
         })
 
-        # Reply in selected language
         conversation_context.append({
             "role": "user",
             "parts": [{
@@ -539,11 +554,11 @@ def chat():
 
         reply = response.text or "Sorry, I could not generate a response."
 
-        # Save conversation and retrieve new history ID
-        cursor = conn.execute(
+        # Save conversation
+        result = conn.execute(
             """
             INSERT INTO chat_history
-                (user_id, conversation_id, message, reply)
+            (user_id, conversation_id, message, reply)
             VALUES (%s, %s, %s, %s)
             RETURNING id
             """,
@@ -553,11 +568,11 @@ def chat():
                 message,
                 reply
             )
-        )
+        ).fetchone()
 
-        history_id = cursor.fetchone()["id"]
+        history_id = result["id"]
 
-        # Update title for the first message only
+        # Update conversation title for first message
         conn.execute(
             """
             UPDATE conversations
@@ -566,8 +581,7 @@ def chat():
             AND user_id = %s
             AND title = 'New Chat'
             AND NOT EXISTS (
-                SELECT 1
-                FROM chat_history
+                SELECT 1 FROM chat_history
                 WHERE conversation_id = %s
                 AND id <> %s
             )
@@ -589,7 +603,9 @@ def chat():
         })
 
     except Exception as e:
+
         print("Gemini Error:", str(e))
+
         return jsonify({
             "error": "Unable to get AI response. Please try again."
         }), 500
@@ -609,7 +625,7 @@ def regenerate_response(history_id):
     try:
         conn = get_db_connection()
 
-        chat = conn.execute(
+        chat_item = conn.execute(
             """
             SELECT message, conversation_id
             FROM chat_history
@@ -618,13 +634,12 @@ def regenerate_response(history_id):
             (history_id, session["user_id"])
         ).fetchone()
 
-        if not chat:
+        if not chat_item:
             return jsonify({"error": "Message not found"}), 404
 
-        conversation_id = chat["conversation_id"]
-        message = chat["message"]
+        conversation_id = chat_item["conversation_id"]
+        message = chat_item["message"]
 
-        # Get previous conversation context
         previous_chats = conn.execute(
             """
             SELECT message, reply
@@ -680,9 +695,7 @@ def regenerate_response(history_id):
 
     except Exception as e:
         print("Regenerate Error:", str(e))
-        return jsonify({
-            "error": "Unable to regenerate response"
-        }), 500
+        return jsonify({"error": "Unable to regenerate response"}), 500
 
     finally:
         if conn:
@@ -705,7 +718,6 @@ def edit_message(history_id):
 
         conn = get_db_connection()
 
-        # Verify message ownership
         old_chat = conn.execute(
             """
             SELECT id, conversation_id
@@ -720,7 +732,6 @@ def edit_message(history_id):
 
         conversation_id = old_chat["conversation_id"]
 
-        # Get previous messages before edited message
         previous_chats = conn.execute(
             """
             SELECT message, reply
@@ -738,15 +749,15 @@ def edit_message(history_id):
 
         conversation_context = []
 
-        for previous_chat in previous_chats:
+        for chat_item in previous_chats:
             conversation_context.append({
                 "role": "user",
-                "parts": [{"text": previous_chat["message"]}]
+                "parts": [{"text": chat_item["message"]}]
             })
 
             conversation_context.append({
                 "role": "model",
-                "parts": [{"text": previous_chat["reply"]}]
+                "parts": [{"text": chat_item["reply"]}]
             })
 
         conversation_context.append({
@@ -754,7 +765,6 @@ def edit_message(history_id):
             "parts": [{"text": new_message}]
         })
 
-        # Generate new AI response
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=conversation_context
@@ -762,11 +772,45 @@ def edit_message(history_id):
 
         reply = response.text or "Sorry, I could not generate a response."
 
-        # Remove messages after the edited message
+        # Delete later messages
         conn.execute(
             """
             DELETE FROM chat_history
             WHERE conversation_id = %s
             AND user_id = %s
             AND id > %s
-            ""
+            """,
+            (conversation_id, session["user_id"], history_id)
+        )
+
+        # Update edited message and reply
+        conn.execute(
+            """
+            UPDATE chat_history
+            SET message = %s, reply = %s
+            WHERE id =%s AND user_id =  %s
+            """,
+            (new_message, reply, history_id, session["user_id"])
+        )
+
+        conn.commit()
+
+        return jsonify({
+            "reply": reply,
+            "history_id": history_id
+        })
+
+    except Exception as e:
+        print("Edit Message Error:", str(e))
+        return jsonify({
+            "error": "Unable to edit message. Please try again."
+        }), 500
+
+    finally:
+        if conn:
+            conn.close()
+
+
+if _name_ == "_main_":
+    app.run(debug=True)
+        
