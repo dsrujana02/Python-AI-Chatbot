@@ -326,7 +326,9 @@ downloadBtn.addEventListener("click", () => {
         .replace(/\*(.*?)\*/g, "$1")
         .replace(/__(.*?)__/g, "$1")
         .replace(/~~(.*?)~~/g, "$1")
-        .replace(/`(.*?)`/g, "$1");
+        .replace(/`(.*?)`/g, "$1")
+        .replace(/\n+/g, "\n")
+        .trim();
 
     const pageWidth = doc.internal.pageSize.getWidth();
 
