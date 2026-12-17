@@ -61,7 +61,7 @@ def migrate_database():
                     "SELECT id, name, email, password FROM users ORDER BY id"
                 ).fetchall()
 
-                target.executemany("""
+                target.cursor().executemany("""
                     INSERT INTO users (id, name, email, password)
                     VALUES (%s, %s, %s, %s)
                 """, [
@@ -75,7 +75,7 @@ def migrate_database():
                     FROM conversations ORDER BY id
                 """).fetchall()
 
-                target.executemany("""
+                target.cursor().executemany("""
                     INSERT INTO conversations (id, user_id, title, created_at)
                     VALUES (%s, %s, %s, %s)
                 """, [
@@ -89,7 +89,7 @@ def migrate_database():
                     FROM chat_history ORDER BY id
                 """).fetchall()
 
-                target.executemany("""
+                target.cursor().executemany("""
                     INSERT INTO chat_history
                     (id, user_id, message, reply, created_at, conversation_id)
                     VALUES (%s, %s, %s, %s, %s, %s)
