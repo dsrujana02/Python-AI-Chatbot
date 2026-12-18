@@ -842,14 +842,23 @@ body.dark-mode .copy-btn:hover {
 
     /* Chat History */
     .history-sidebar {
-        max-height: 150px;
-        min-height: 120px;
+        height: 100dvh;
+        max-height: none;
+        min-height: 0;
         padding: 10px;
         gap: 8px;
+        display: flex;
+        flex-direction: column;
     }
 
     #history-list {
+        flex: 1;
         min-height: 0;
+        overflow-y: auto;
+    }
+    #clear-history-btn{
+        display: block;
+        flex-shrink:0;
     }
 
     /* Main Chat */
