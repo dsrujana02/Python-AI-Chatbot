@@ -1,4 +1,5 @@
 import os
+import hmac
 import psycopg
 
 from functools import wraps
@@ -176,6 +177,32 @@ def migrate_database():
         "conversations": len(conversations),
         "chat_history": len(chats)
     }
+# Temporary protected Neon migration endpoint
+@app.route("/admin/migrate-neon", methods=["POST"])
+def admin_migrate_neon():
+
+    token = os.getenv("NEON_MIGRATION_TOKEN")
+    provided_token = request.headers.get("X-Migration-Token")
+
+    if not token or not provided_token or not hmac.compare_digest(token, provided_token):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    try:
+        result = migrate_database()
+
+        return jsonify({
+            "success": True,
+            "message": "Migration completed",
+            "counts": result
+        })
+
+    except Exception as e:
+        print("Neon Migration Error:", str(e))
+
+        return jsonify({
+            "success": False,
+            "error": "Migration failed. Check Render logs."
+        }), 500
 def login_required(route):
     @wraps(route)
     def wrapper(*args, **kwargs):
