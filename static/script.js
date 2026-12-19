@@ -43,7 +43,7 @@ function addMessage(message, className, timestamp = null, historyId=null) {
     timeDiv.className = "message-time";
 
     const messageTime = timestamp
-        ? new Date(timestamp.replace(" ", "T"))
+        ? new Date(timestamp)
         : new Date();
 
     timeDiv.textContent = messageTime.toLocaleTimeString([], {
@@ -144,7 +144,7 @@ function addMessage(message, className, timestamp = null, historyId=null) {
 
 function addDateSeparator(timestamp) {
 
-    const date = new Date(timestamp.replace(" ", "T"));
+    const date = new Date(timestamp);
     const today = new Date();
     const yesterday = new Date();
 
@@ -372,7 +372,7 @@ async function openConversation(conversationId) {
         }
         let previousDate = "";
         chats.forEach(chat => {
-            const chatDate = new Date(chat.created_at.replace(" ", "T"));
+            const chatDate = new Date(chat.created_at);
             const dateKey = chatDate.toDateString();
             if (dateKey !== previousDate) {
                 addDateSeparator(chat.created_at);
