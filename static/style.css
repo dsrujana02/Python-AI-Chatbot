@@ -302,8 +302,22 @@ body {
     .history-sidebar {
         width: 100%;
         min-width: 0;
-        max-height: 230px;
+        height: 100dvh;
+        max-height: none;
+        min-height: 0;
         padding: 15px;
+        display: flex;
+        flex-direction: column;
+    }
+    #history-list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+    }
+    #clear-history-btn {
+        display: block;
+        flex-shrink: 0;
+        width: 100%;
     }
 
     .main-chat {
