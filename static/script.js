@@ -611,7 +611,9 @@ userInput.addEventListener("keydown", function(event) {
     }
 
 });
-
+console.log("Clear button:", clearHistoryBtn);
+console.log("Button visible:", clearHistoryBtn?.getBoundingClientRect());
+console.log("Sidebar height:", document.querySelector(".history-sidebar")?.getBoundingClientRect());
 
 // Start application
 initializeChat();
