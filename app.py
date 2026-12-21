@@ -835,7 +835,12 @@ def edit_message(history_id):
         if conn:
             conn.close()
 
-
+@app.route("/service-worker.js")
+def service_worker():
+    response = app.send_static_file("service-worker.js")
+    response.headers["Service-Worker-Allowed"] = "/"
+    return response
+    
 if __name__ == "__main__":
     app.run(debug=True)
         
