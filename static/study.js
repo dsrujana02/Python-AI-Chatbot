@@ -107,7 +107,6 @@ function renderQuiz(quizData) {
                     "#fee2e2";
             }
 
-
             // HIGHLIGHT CORRECT AND WRONG OPTIONS
 
             labels.forEach(label => {
